@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skywatch — Meteor Shower Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep: #0A0E27;
+    --bg-panel: #141A3C;
+    --bg-card: #1B2350;
+    --line: #2A3268;
+    --text-main: #EDEBFA;
+    --text-dim: #9AA0D4;
+    --gold: #FFD166;
+    --teal: #4ECDC4;
+    --pink: #FF6FA5;
+    --violet: #B79CFF;
+    --danger-soft: #FF8A65;
+    --safe: #6FE3B4;
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --radius-sm: 9px;
+    --font-display: 'Baloo 2', system-ui, sans-serif;
+    --font-body: 'Nunito Sans', system-ui, sans-serif;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-deep);
+    font-family:var(--font-body);
+    color:var(--text-main);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+
+  #app{
+    width:100%;
+    max-width:460px;
+    min-height:100vh;
+    position:relative;
+    background:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.9), transparent),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,.7), transparent),
+      radial-gradient(1.5px 1.5px at 30% 65%, rgba(255,255,255,.8), transparent),
+      radial-gradient(1px 1px at 60% 80%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1px 1px at 90% 45%, rgba(255,255,255,.7), transparent),
+      radial-gradient(1.5px 1.5px at 45% 30%, rgba(255,255,255,.9), transparent),
+      radial-gradient(1px 1px at 15% 85%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1px 1px at 70% 55%, rgba(255,255,255,.5), transparent),
+      linear-gradient(180deg, #0A0E27 0%, #0D1230 40%, #0A0E27 100%);
+    overflow-x:hidden;
+    padding-bottom:92px;
+  }
+
+  .shooting-star{
+    position:absolute;
+    width:2px; height:2px;
+    background:linear-gradient(90deg, #fff, transparent);
+    border-radius:50%;
+    filter:drop-shadow(0 0 6px #fff);
+    opacity:0;
+    pointer-events:none;
+  }
+  @keyframes shoot{
+    0%{ transform: translate(0,0) rotate(-35deg) scaleX(1); opacity:0; }
+    5%{ opacity:1; }
+    70%{ opacity:1; }
+    100%{ transform: translate(-260px, 180px) rotate(-35deg) scaleX(60); opacity:0; }
+  }
+
+  /* Top bar */
+  header.top{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 12px;
+    background:linear-gradient(180deg, rgba(10,14,39,.97), rgba(10,14,39,.85) 70%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .brand{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:1.3rem;
+    letter-spacing:.2px;
+  }
+  .brand .dot{ color: var(--gold); }
+  .top-icon-btn{
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--bg-card); border:1px solid var(--line);
+    font-size:1rem;
+  }
+
+  main{ padding: 4px 20px 0; position:relative; z-index:2; }
+
+  section.tab-panel{ display:none; animation: fadein .35s ease; }
+  section.tab-panel.active{ display:block; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  h1.page-title{
+    font-family:var(--font-display);
+    font-size:1.5rem;
+    font-weight:700;
+    margin: 10px 0 4px;
+  }
+  p.page-sub{
+    color:var(--text-dim);
+    font-size:.88rem;
+    margin:0 0 18px;
+    line-height:1.4;
+  }
+
+  /* Hero card */
+  .hero-card{
+    position:relative;
+    border-radius: var(--radius-lg);
+    padding:22px 20px 20px;
+    background: linear-gradient(145deg, #241B57 0%, #1B2350 60%, #12163a 100%);
+    border:1px solid #33306f;
+    overflow:hidden;
+    margin-bottom:18px;
+  }
+  .hero-card::before{
+    content:"";
+    position:absolute; top:-40px; right:-40px;
+    width:160px; height:160px; border-radius:50%;
+    background: radial-gradient(circle, rgba(255,209,102,.25), transparent 70%);
+  }
+  .hero-eyebrow{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:.72rem; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--gold);
+    background:rgba(255,209,102,.12);
+    padding:4px 10px; border-radius:20px;
+    margin-bottom:10px;
+  }
+  .hero-name{
+    font-family:var(--font-display);
+    font-size:1.7rem; font-weight:700;
+    margin:0 0 2px;
+  }
+  .hero-count{
+    font-family:var(--font-display);
+    font-size:2.6rem; font-weight:800;
+    color:var(--gold);
+    line-height:1;
+    margin:10px 0 2px;
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .hero-count span.unit{ font-size:1rem; font-weight:600; color:var(--text-dim); font-family:var(--font-body); }
+  .hero-meta{
+    display:flex; gap:16px; margin-top:14px; flex-wrap:wrap;
+  }
+  .hero-meta-item{ font-size:.78rem; color:var(--text-dim); }
+  .hero-meta-item b{ color:var(--text-main); display:block; font-size:.95rem; font-weight:700; }
+
+  /* Filter row */
+  .filter-row{
+    display:flex; gap:8px; margin-bottom:16px; overflow-x:auto;
+    padding-bottom:2px;
+    scrollbar-width:none;
+  }
+  .filter-row::-webkit-scrollbar{ display:none; }
+  select.filter-select{
+    appearance:none;
+    background:var(--bg-card);
+    color:var(--text-main);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:8px 14px;
+    font-family:var(--font-body);
+    font-size:.82rem;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .chip{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    border-radius:20px;
+    padding:8px 14px;
+    font-size:.82rem;
+    font-weight:700;
+    white-space:nowrap;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .chip.active{
+    background:rgba(78,205,196,.15);
+    border-color:var(--teal);
+    color:var(--teal);
+  }
+
+  /* Shower / event cards */
+  .event-card{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom:12px;
+    overflow:hidden;
+    transition: border-color .2s ease;
+  }
+  .event-card.expanded{ border-color: var(--violet); }
+  .event-head{
+    display:flex; align-items:center; gap:12px;
+    padding:14px 14px;
+    cursor:pointer;
+  }
+  .event-icon{
+    width:46px; height:46px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.4rem;
+    flex-shrink:0;
+  }
+  .event-body{ flex:1; min-width:0; }
+  .event-name{ font-family:var(--font-display); font-weight:700; font-size:1.02rem; margin:0 0 2px; }
+  .event-dates{ font-size:.78rem; color:var(--text-dim); }
+  .event-rate{
+    font-size:.7rem; font-weight:700;
+    padding:3px 8px; border-radius:10px;
+    white-space:nowrap;
+  }
+  .chevron{ color:var(--text-dim); font-size:.8rem; transition:transform .25s ease; flex-shrink:0; }
+  .event-card.expanded .chevron{ transform:rotate(180deg); }
+
+  .event-details{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .3s ease;
+    padding:0 14px;
+  }
+  .event-card.expanded .event-details{
+    max-height:500px;
+    padding:0 14px 16px;
+  }
+  .details-grid{
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .detail-box{
+    background:var(--bg-panel);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+  }
+  .detail-box .label{ font-size:.68rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+  .detail-box .value{ font-size:.88rem; font-weight:700; margin-top:2px; }
+  .fun-fact{
+    background:rgba(183,156,255,.1);
+    border-left:3px solid var(--violet);
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:.82rem;
+    line-height:1.4;
+    color:var(--text-main);
+    margin-bottom:12px;
+  }
+  .fun-fact b{ color:var(--violet); }
+
+  .visibility-row{
+    display:flex; align-items:center; gap:8px;
+    background:var(--bg-panel);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+    margin-bottom:12px;
+    font-size:.82rem;
+  }
+  .moon-emoji{ font-size:1.3rem; }
+
+  .action-row{ display:flex; gap:8px; }
+  .btn{
+    flex:1;
+    border:none;
+    border-radius:12px;
+    padding:11px 12px;
+    font-family:var(--font-body);
+    font-weight:700;
+    font-size:.85rem;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .btn:active{ transform:scale(.97); }
+  .btn-primary{ background:var(--gold); color:#1B1400; }
+  .btn-primary.seen{ background:var(--safe); color:#062017; }
+  .btn-secondary{ background:transparent; border:1px solid var(--line); color:var(--text-main); }
+
+  /* NEO cards */
+  .neo-card{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .neo-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .neo-name{ font-family:var(--font-display); font-weight:700; font-size:1rem; }
+  .neo-type{ font-size:.72rem; color:var(--text-dim); }
+  .risk-badge{
+    font-size:.68rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em;
+    padding:5px 10px; border-radius:10px; white-space:nowrap;
+  }
+  .risk-negligible{ background:rgba(111,227,180,.15); color:var(--safe); }
+  .risk-low{ background:rgba(255,209,102,.15); color:var(--gold); }
+  .neo-stats{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .neo-stat .label{ font-size:.66rem; color:var(--text-dim); text-transform:uppercase; }
+  .neo-stat .value{ font-size:.85rem; font-weight:700; margin-top:2px; }
+  .neo-note{
+    margin-top:10px; font-size:.78rem; color:var(--text-dim); line-height:1.4;
+    border-top:1px solid var(--line); padding-top:10px;
+  }
+
+  /* Seen tab */
+  .seen-header-card{
+    background: linear-gradient(145deg, #1D3B34 0%, #16283a 100%);
+    border:1px solid #2A5245;
+    border-radius:var(--radius-lg);
+    padding:18px 20px;
+    margin-bottom:18px;
+    display:flex; align-items:center; gap:14px;
+  }
+  .seen-count-big{ font-family:var(--font-display); font-size:2.2rem; font-weight:800; color:var(--safe); line-height:1; }
+  .seen-header-text b{ display:block; font-size:.95rem; }
+  .seen-header-text span{ font-size:.78rem; color:var(--text-dim); }
+
+  .seen-item{
+    display:flex; align-items:center; gap:12px;
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:12px 14px;
+    margin-bottom:10px;
+  }
+  .seen-badge{
+    width:40px; height:40px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.2rem; flex-shrink:0;
+    background:rgba(111,227,180,.12);
+  }
+  .seen-item-body{ flex:1; }
+  .seen-item-name{ font-weight:700; font-size:.92rem; }
+  .seen-item-date{ font-size:.75rem; color:var(--text-dim); }
+  .seen-remove{
+    background:none; border:none; color:var(--text-dim);
+    font-size:.75rem; font-weight:700; cursor:pointer;
+    padding:6px 8px;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--text-dim);
+  }
+  .empty-state .emoji{ font-size:2.6rem; margin-bottom:10px; display:block; }
+  .empty-state b{ display:block; color:var(--text-main); font-size:1rem; margin-bottom:6px; }
+  .empty-state p{ font-size:.85rem; line-height:1.5; margin:0; }
+
+  /* History log */
+  .history-year-label{
+    font-family:var(--font-display);
+    font-weight:700; font-size:.95rem;
+    color:var(--text-dim);
+    margin:18px 0 10px;
+  }
+  .history-item{
+    display:flex; align-items:center; gap:12px;
+    padding:11px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .history-item:last-child{ border-bottom:none; }
+  .history-icon{ font-size:1.2rem; width:32px; text-align:center; flex-shrink:0; }
+  .history-body{ flex:1; }
+  .history-name{ font-weight:700; font-size:.88rem; }
+  .history-date{ font-size:.74rem; color:var(--text-dim); }
+  .history-seen-pill{
+    font-size:.66rem; font-weight:800; text-transform:uppercase;
+    background:rgba(111,227,180,.15); color:var(--safe);
+    padding:3px 8px; border-radius:8px;
+    flex-shrink:0;
+  }
+
+  /* Trivia */
+  .trivia-card{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .trivia-year{
+    display:inline-block;
+    font-family:var(--font-display);
+    font-weight:700; font-size:.78rem;
+    color:#0B0E27;
+    background:var(--teal);
+    padding:3px 10px; border-radius:8px;
+    margin-bottom:10px;
+  }
+  .trivia-title{ font-family:var(--font-display); font-weight:700; font-size:1.02rem; margin:0 0 6px; }
+  .trivia-text{ font-size:.85rem; line-height:1.5; color:var(--text-main); }
+
+  /* Bottom nav */
+  nav.bottom-nav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:460px;
+    display:flex;
+    background:rgba(19,24,58,.96);
+    backdrop-filter: blur(10px);
+    border-top:1px solid var(--line);
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    z-index:30;
+  }
+  .nav-btn{
+    flex:1;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:none; border:none;
+    color:var(--text-dim);
+    font-family:var(--font-body);
+    font-size:.62rem;
+    font-weight:700;
+    padding:6px 2px;
+    cursor:pointer;
+    border-radius:10px;
+  }
+  .nav-btn .nav-icon{ font-size:1.15rem; }
+  .nav-btn.active{ color:var(--gold); }
+  .nav-btn.active .nav-icon{ transform:scale(1.1); }
+
+  ::-webkit-scrollbar{ width:0; }
+
+  @media (prefers-reduced-motion: reduce){
+    .shooting-star{ display:none; }
+    *{ animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="shooting-star" id="star1" style="top:40px; left:70%;"></div>
+  <div class="shooting-star" id="star2" style="top:120px; left:40%;"></div>
+
+  <header class="top">
+    <div class="brand"><span>✨ Skywatch</span></div>
+    <div class="top-icon-btn">🌙</div>
+  </header>
+
+  <main>
+
+    <!-- ================= METEOR SHOWERS TAB ================= -->
+    <section class="tab-panel active" id="tab-showers">
+      <h1 class="page-title">Meteor Showers</h1>
+      <p class="page-sub">Track upcoming showers and find the best night to look up.</p>
+
+      <div class="hero-card">
+        <span class="hero-eyebrow">🌠 Next Up</span>
+        <p class="hero-name">Perseids</p>
+        <div class="hero-count">6 <span class="unit">days to peak</span></div>
+        <div class="hero-meta">
+          <div class="hero-meta-item">Peak night<b>Aug 12–13</b></div>
+          <div class="hero-meta-item">Rate<b>~100/hr</b></div>
+          <div class="hero-meta-item">Moon<b>🌒 Waxing</b></div>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <select class="filter-select" id="country-filter" onchange="filterShowers()">
+          <option value="all">🌍 All countries</option>
+          <option value="US">United States</option>
+          <option value="CA">Canada</option>
+          <option value="UK">United Kingdom</option>
+          <option value="AU">Australia</option>
+          <option value="ZA">South Africa</option>
+          <option value="JP">Japan</option>
+        </select>
+        <div class="chip active" data-sort="date" onclick="setSort(this,'date')">Soonest</div>
+        <div class="chip" data-sort="rate" onclick="setSort(this,'rate')">Most active</div>
+      </div>
+
+      <div id="shower-list"></div>
+    </section>
+
+    <!-- ================= NEAR-EARTH OBJECTS TAB ================= -->
+    <section class="tab-panel" id="tab-neo">
+      <h1 class="page-title">Near-Earth Objects</h1>
+      <p class="page-sub">Asteroids & comets passing by soon — distances and risk levels, calmly explained.</p>
+      <div id="neo-list"></div>
+    </section>
+
+    <!-- ================= SHOWERS SEEN TAB ================= -->
+    <section class="tab-panel" id="tab-seen">
+      <h1 class="page-title">Showers Seen</h1>
+      <p class="page-sub">Your personal collection — every shower you've caught.</p>
+      <div class="seen-header-card">
+        <div class="seen-count-big" id="seen-count">0</div>
+        <div class="seen-header-text">
+          <b>Showers logged</b>
+          <span>Keep looking up to grow your collection</span>
+        </div>
+      </div>
+      <div id="seen-list"></div>
+    </section>
+
+    <!-- ================= HISTORY LOG TAB ================= -->
+    <section class="tab-panel" id="tab-history">
+      <h1 class="page-title">History Log</h1>
+      <p class="page-sub">Every shower stays on record here — even after it passes.</p>
+      <div id="history-list"></div>
+    </section>
+
+    <!-- ================= DID YOU KNOW TAB ================= -->
+    <section class="tab-panel" id="tab-trivia">
+      <h1 class="page-title">Did You Know?</h1>
+      <p class="page-sub">Famous meteor showers and asteroids throughout history.</p>
+      <div id="trivia-list"></div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-showers" onclick="switchTab('tab-showers', this)">
+      <span class="nav-icon">🌠</span>Showers
+    </button>
+    <button class="nav-btn" data-tab="tab-neo" onclick="switchTab('tab-neo', this)">
+      <span class="nav-icon">☄️</span>NEOs
+    </button>
+    <button class="nav-btn" data-tab="tab-seen" onclick="switchTab('tab-seen', this)">
+      <span class="nav-icon">🏆</span>Seen
+    </button>
+    <button class="nav-btn" data-tab="tab-history" onclick="switchTab('tab-history', this)">
+      <span class="nav-icon">🗂️</span>History
+    </button>
+    <button class="nav-btn" data-tab="tab-trivia" onclick="switchTab('tab-trivia', this)">
+      <span class="nav-icon">💡</span>Trivia
+    </button>
+  </nav>
+
+</div>
+
+<script>
+/* ============ MOCK DATA ============ */
+/* Current in-app "today" for this wireframe */
+const TODAY = new Date('2026-08-06');
+
+const colorSets = [
+  {bg:'rgba(255,209,102,.15)', fg:'#FFD166'},
+  {bg:'rgba(78,205,196,.15)', fg:'#4ECDC4'},
+  {bg:'rgba(255,111,165,.15)', fg:'#FF6FA5'},
+  {bg:'rgba(183,156,255,.15)', fg:'#B79CFF'},
+];
+
+const showers = [
+  {
+    id:'perseids', name:'Perseids', icon:'🌠', colorIdx:0,
+    start:'2026-07-17', end:'2026-08-24', peak:'2026-08-12',
+    rate:100, moon:'🌒 Waxing crescent — decent viewing',
+    radiant:'Perseus', bestTime:'2am – 4am local time',
+    countries:['US','CA','UK','JP'],
+    fact:'The Perseids come from debris left by comet Swift–Tuttle, and have been observed for roughly 2,000 years — some of the oldest recorded meteor sightings.',
+    seen:true, seenDate:'Aug 12, 2025'
+  },
+  {
+    id:'draconids', name:'Draconids', icon:'🐉', colorIdx:3,
+    start:'2026-10-06', end:'2026-10-10', peak:'2026-10-08',
+    rate:10, moon:'🌑 New moon — excellent viewing',
+    radiant:'Draco', bestTime:'Just after nightfall',
+    countries:['US','CA','UK'],
+    fact:'Unlike most showers, Draconids are best seen right after sunset rather than after midnight — a rare exception in meteor watching.',
+    seen:false
+  },
+  {
+    id:'orionids', name:'Orionids', icon:'🏹', colorIdx:1,
+    start:'2026-10-02', end:'2026-11-07', peak:'2026-10-21',
+    rate:20, moon:'🌓 First quarter — good after moonset',
+    radiant:'Orion', bestTime:'After midnight',
+    countries:['US','CA','UK','AU','ZA','JP'],
+    fact:'The Orionids are made of debris from Halley\'s Comet — the same comet responsible for the Eta Aquariids in May.',
+    seen:false
+  },
+  {
+    id:'leonids', name:'Leonids', icon:'🦁', colorIdx:2,
+    start:'2026-11-06', end:'2026-11-30', peak:'2026-11-17',
+    rate:15, moon:'🌗 Last quarter — moderate viewing',
+    radiant:'Leo', bestTime:'After midnight',
+    countries:['US','CA','UK','AU'],
+    fact:'Every ~33 years, the Leonids produce a "meteor storm" of thousands per hour. The last big storm was in 2001.',
+    seen:false
+  },
+  {
+    id:'geminids', name:'Geminids', icon:'♊', colorIdx:0,
+    start:'2026-12-04', end:'2026-12-17', peak:'2026-12-13',
+    rate:120, moon:'🌑 New moon — excellent viewing',
+    radiant:'Gemini', bestTime:'10pm – 2am local time',
+    countries:['US','CA','UK','AU','ZA','JP'],
+    fact:'The Geminids are one of the only major showers caused by an asteroid (3200 Phaethon) rather than a comet.',
+    seen:false
+  },
+];
+
+const historyLog = [
+  {name:'Quadrantids', date:'Jan 3–4, 2026', icon:'📐', seen:true},
+  {name:'Lyrids', date:'Apr 22, 2026', icon:'🎻', seen:false},
+  {name:'Eta Aquariids', date:'May 5–6, 2026', icon:'💧', seen:true},
+  {name:'Geminids', date:'Dec 13–14, 2025', icon:'♊', seen:true},
+  {name:'Leonids', date:'Nov 17–18, 2025', icon:'🦁', seen:false},
+];
+
+const neos = [
+  {
+    name:'2026 QK4', type:'Asteroid', icon:'🪨', risk:'negligible',
+    distance:'4.2 million km', size:'~140 m', flybyDate:'Aug 19, 2026',
+    note:'Passes well outside the Moon\'s orbit. Sentry-style monitoring keeps a long-term watch, but current odds of any future approach being a concern are effectively zero.'
+  },
+  {
+    name:'Comet C/2026 F1', type:'Comet', icon:'☄️', risk:'negligible',
+    distance:'62 million km', size:'~2 km nucleus', flybyDate:'Sep 3, 2026',
+    note:'A long-period comet swinging through the inner solar system — expected to be faintly visible with binoculars near closest approach.'
+  },
+  {
+    name:'2025 YT9', type:'Asteroid', icon:'🪨', risk:'low',
+    distance:'1.1 million km', size:'~55 m', flybyDate:'Aug 28, 2026',
+    note:'Closer than most catalogued objects, about 3x the Earth–Moon distance. Tracked closely; current risk assessment remains low with no predicted impact path.'
+  },
+];
+
+const trivia = [
+  {
+    year:'1833', title:'The Night the Sky "Fell"',
+    text:'The 1833 Leonid storm produced an estimated 100,000+ meteors per hour — so intense that many people thought the world was ending. It is considered the event that kickstarted modern meteor astronomy.'
+  },
+  {
+    year:'1908', title:'The Tunguska Event',
+    text:'A small asteroid or comet fragment exploded over Siberia, flattening roughly 2,000 square kilometers of forest. It is the largest impact event in recorded history — and no crater was ever found.'
+  },
+  {
+    year:'Ancient', title:'China\'s Earliest Records',
+    text:'Chinese astronomers recorded Leonid meteor activity as far back as 687 BCE — among the oldest meteor shower observations in human history.'
+  },
+  {
+    year:'2013', title:'The Chelyabinsk Meteor',
+    text:'A ~20-meter asteroid exploded over Russia with the force of roughly 30 Hiroshima bombs, injuring over 1,000 people from shattered glass — a reminder of why small-object tracking matters.'
+  },
+];
+
+/* ============ STATE ============ */
+let seenIds = new Set(showers.filter(s => s.seen).map(s => s.id));
+let expandedId = null;
+let currentSort = 'date';
+let currentCountry = 'all';
+
+/* ============ HELPERS ============ */
+function daysUntil(dateStr){
+  const d = new Date(dateStr);
+  const diff = Math.ceil((d - TODAY) / (1000*60*60*24));
+  return diff;
+}
+function fmtDate(dateStr){
+  return new Date(dateStr).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+}
+
+/* ============ RENDER: SHOWER LIST ============ */
+function renderShowers(){
+  let list = showers.filter(s => currentCountry === 'all' || s.countries.includes(currentCountry));
+
+  list.sort((a,b) => {
+    if(currentSort === 'rate') return b.rate - a.rate;
+    return daysUntil(a.peak) - daysUntil(b.peak);
+  });
+
+  const container = document.getElementById('shower-list');
+
+  if(list.length === 0){
+    container.innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">🔭</span>
+        <b>No showers match that filter</b>
+        <p>Try a different country, or check back — the sky calendar refreshes often.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(s => {
+    const c = colorSets[s.colorIdx];
+    const isExpanded = expandedId === s.id;
+    const isSeen = seenIds.has(s.id);
+    const until = daysUntil(s.peak);
+    const timing = until >= 0 ? `Peaks in ${until} day${until===1?'':'s'}` : `Peaked ${Math.abs(until)} day${Math.abs(until)===1?'':'s'} ago`;
+
+    return `
+      <div class="event-card ${isExpanded ? 'expanded':''}" id="card-${s.id}">
+        <div class="event-head" onclick="toggleExpand('${s.id}')">
+          <div class="event-icon" style="background:${c.bg}; color:${c.fg};">${s.icon}</div>
+          <div class="event-body">
+            <p class="event-name">${s.name}</p>
+            <p class="event-dates">${fmtDate(s.start)} – ${fmtDate(s.end)} · ${timing}</p>
+          </div>
+          <span class="event-rate" style="background:${c.bg}; color:${c.fg};">~${s.rate}/hr</span>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="event-details">
+          <div class="details-grid">
+            <div class="detail-box"><div class="label">Peak night</div><div class="value">${fmtDate(s.peak)}</div></div>
+            <div class="detail-box"><div class="label">Best time</div><div class="value">${s.bestTime}</div></div>
+            <div class="detail-box"><div class="label">Radiant point</div><div class="value">${s.radiant}</div></div>
+            <div class="detail-box"><div class="label">Visible from</div><div class="value">${s.countries.length} countries</div></div>
+          </div>
+          <div class="visibility-row">
+            <span class="moon-emoji">${s.moon.split(' ')[0]}</span>
+            <span>${s.moon.split(' ').slice(1).join(' ')}</span>
+          </div>
+          <div class="fun-fact"><b>Fun fact —</b> ${s.fact}</div>
+          <div class="action-row">
+            <button class="btn ${isSeen ? 'btn-primary seen':'btn-primary'}" onclick="toggleSeen('${s.id}', event)">
+              ${isSeen ? '✓ Marked as seen' : '🔔 Mark as seen'}
+            </button>
+            <button class="btn btn-secondary" onclick="event.stopPropagation()">🔕 Remind me</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleExpand(id){
+  expandedId = expandedId === id ? null : id;
+  renderShowers();
+}
+
+function toggleSeen(id, evt){
+  evt.stopPropagation();
+  if(seenIds.has(id)){ seenIds.delete(id); }
+  else { seenIds.add(id); }
+  renderShowers();
+  renderSeen();
+}
+
+function filterShowers(){
+  currentCountry = document.getElementById('country-filter').value;
+  renderShowers();
+}
+
+function setSort(el, sortType){
+  currentSort = sortType;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderShowers();
+}
+
+/* ============ RENDER: NEO LIST ============ */
+function renderNeos(){
+  const container = document.getElementById('neo-list');
+  container.innerHTML = neos.map(n => `
+    <div class="neo-card">
+      <div class="neo-top">
+        <div>
+          <p class="neo-name">${n.icon} ${n.name}</p>
+          <p class="neo-type">${n.type} · Flyby ${n.flybyDate}</p>
+        </div>
+        <span class="risk-badge risk-${n.risk}">${n.risk === 'negligible' ? 'Negligible risk' : 'Low risk'}</span>
+      </div>
+      <div class="neo-stats">
+        <div class="neo-stat"><div class="label">Distance</div><div class="value">${n.distance}</div></div>
+        <div class="neo-stat"><div class="label">Est. size</div><div class="value">${n.size}</div></div>
+        <div class="neo-stat"><div class="label">Flyby date</div><div class="value">${n.flybyDate}</div></div>
+      </div>
+      <div class="neo-note">${n.note}</div>
+    </div>
+  `).join('');
+}
+
+/* ============ RENDER: SEEN LIST ============ */
+function renderSeen(){
+  const seenShowers = showers.filter(s => seenIds.has(s.id));
+  document.getElementById('seen-count').textContent = seenShowers.length;
+  const container = document.getElementById('seen-list');
+
+  if(seenShowers.length === 0){
+    container.innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">🌌</span>
+        <b>Nothing logged yet</b>
+        <p>Head to the Meteor Showers tab and tap "Mark as seen" after your next clear night.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = seenShowers.map(s => {
+    const c = colorSets[s.colorIdx];
+    return `
+      <div class="seen-item">
+        <div class="seen-badge" style="color:${c.fg};">${s.icon}</div>
+        <div class="seen-item-body">
+          <p class="seen-item-name">${s.name}</p>
+          <p class="seen-item-date">${s.seenDate ? 'Seen ' + s.seenDate : 'Marked as seen'}</p>
+        </div>
+        <button class="seen-remove" onclick="toggleSeen('${s.id}', event)">Remove</button>
+      </div>`;
+  }).join('');
+}
+
+/* ============ RENDER: HISTORY LOG ============ */
+function renderHistory(){
+  const container = document.getElementById('history-list');
+  container.innerHTML = historyLog.map(h => `
+    <div class="history-item">
+      <div class="history-icon">${h.icon}</div>
+      <div class="history-body">
+        <p class="history-name">${h.name}</p>
+        <p class="history-date">${h.date}</p>
+      </div>
+      ${h.seen ? '<span class="history-seen-pill">Seen</span>' : ''}
+    </div>
+  `).join('');
+}
+
+/* ============ RENDER: TRIVIA ============ */
+function renderTrivia(){
+  const container = document.getElementById('trivia-list');
+  container.innerHTML = trivia.map(t => `
+    <div class="trivia-card">
+      <span class="trivia-year">${t.year}</span>
+      <p class="trivia-title">${t.title}</p>
+      <p class="trivia-text">${t.text}</p>
+    </div>
+  `).join('');
+}
+
+/* ============ TAB SWITCHING ============ */
+function switchTab(tabId, btn){
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ============ SHOOTING STAR AMBIENCE ============ */
+function fireShootingStar(el){
+  const top = Math.random()*200 + 20;
+  const left = Math.random()*40 + 50;
+  el.style.top = top + 'px';
+  el.style.left = left + '%';
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = `shoot ${2 + Math.random()}s ease-in forwards`;
+}
+function ambientLoop(){
+  fireShootingStar(document.getElementById('star1'));
+  setTimeout(() => fireShootingStar(document.getElementById('star2')), 2200);
+  setTimeout(ambientLoop, 7000 + Math.random()*4000);
+}
+
+/* ============ INIT ============ */
+renderShowers();
+renderNeos();
+renderSeen();
+renderHistory();
+renderTrivia();
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  setTimeout(ambientLoop, 1500);
+}
+</script>
+</body>
+</html>
